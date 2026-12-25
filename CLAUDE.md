@@ -16,7 +16,7 @@ Jocul e al lui Mihuț. Răzvan (razvanbb.ro) l-a adaptat pentru razvanbb.ro/jocu
 1. Înainte de orice modificare: `git pull`. Celălalt a putut lucra între timp.
 2. Lucrezi în `index.html`. Fă commit-uri mici, cu mesaje clare în română, care spun ce s-a schimbat în joc (de exemplu „Placajul de ultim moment: șansă mai mică pentru aripi”).
 3. La fiecare modificare crești versiunea din meniu: textul `· v2026.12.25d` din `<p class="ver">`. Pui data zilei și o literă: a, b, c… pentru modificările din aceeași zi.
-4. `git push` pe `main`. Fără force-push. Fără să ștergi fișiere sau istorie.
+4. Lucrezi **direct pe `main`**: commit și `git push origin main` după fiecare modificare terminată. Nu faci ramuri separate și nici pull request-uri, chiar dacă sesiunea pornește pe o ramură nouă (atunci treci pe `main` înainte să lucrezi). Fără force-push. Fără să ștergi fișiere sau istorie. Dacă push-ul e refuzat pentru că între timp a lucrat și celălalt, faci `git pull --rebase` și încerci din nou.
 5. Răzvan preia `index.html` pe site (razvanbb.ro/jocuri/rugby). Ce e în `main` ajunge pe site după ce îl verifică el.
 
 ## Regulile jocului pe site
