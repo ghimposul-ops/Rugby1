@@ -107,6 +107,7 @@ body{height:100%;margin:0;background:var(--sky);color:var(--ink);
 .seg button[aria-pressed="true"]{border-color:var(--gold);background:rgba(227,176,75,.16);color:var(--gold)}
 .seg small{display:block;font-weight:400;color:var(--dim);font-size:12px;margin-top:2px}
 .lbl0{margin:12px 0 0;font-size:13px;color:var(--dim)}
+.sel{width:100%;margin-top:6px;padding:9px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-family:inherit;font-weight:600;font-size:15px}
 .go{width:100%;margin-top:14px;padding:13px;border-radius:12px;border:0;background:var(--gold);color:#1a1405;
   font-family:inherit;font-weight:700;font-size:17px}
 #start.sec{background:transparent;color:var(--gold);border:1.5px solid var(--gold);margin-top:8px}
@@ -119,6 +120,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #log{max-height:min(40vh,260px);overflow:auto;font-size:13px;line-height:1.4;color:var(--dim);white-space:pre-wrap;text-align:left;margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;touch-action:pan-y;user-select:text;-webkit-user-select:text}
 #log:empty{display:none}
 #oTitle{margin:0 0 4px}
+#statsTxt{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);text-align:left;margin:8px 0;max-height:min(52vh,340px);overflow:auto;touch-action:pan-y;user-select:text;-webkit-user-select:text}
 [hidden]{display:none !important}
 @media (max-height:560px){ .card [data-i18n="intro"]{display:none} .card h1{font-size:28px} .card .help{display:none} .card{padding:14px} }
 .seg.lang a.home{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:7px 10px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.16));color:var(--ink,#e8ecf2);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
@@ -174,11 +176,19 @@ a.home .t::after{content:'Jocuri'} html[lang="en"] a.home .t::after{content:'Gam
         <button data-com="text" data-i18n="comText"></button>
         <button data-com="off" data-i18n="comOff"></button>
       </div>
+      <p class="lbl0" data-i18n="teamQ1"></p>
+      <select class="sel" id="selMy" data-i18n-aria="teamQ1"></select>
+      <p class="lbl0" data-i18n="teamQ2"></p>
+      <select class="sel" id="selOp" data-i18n-aria="teamQ2"></select>
+      <p class="lbl0" data-i18n="styQ"></p>
+      <select class="sel" id="selSty" data-i18n-aria="styQ"></select>
+      <p class="help" id="styD"></p>
       <button class="go" id="contG" hidden></button>
       <button class="go" id="start" data-i18n="start">Începe meciul</button>
+      <button class="alt" id="stBtnM" data-i18n="statsB"></button>
       <p class="help" id="mRec"></p>
       <p class="help" data-i18n="credit"></p>
-      <p class="ver"><a id="credit" href="https://razvanbb.ro" target="_blank" rel="noopener">by RazvanBB.ro</a> · v2026.12.25d</p>
+      <p class="ver"><a id="credit" href="https://razvanbb.ro" target="_blank" rel="noopener">by RazvanBB.ro</a> · v2026.12.25h</p>
     </div>
   </div>
 
@@ -188,8 +198,19 @@ a.home .t::after{content:'Jocuri'} html[lang="en"] a.home .t::after{content:'Gam
       <p id="pSub" data-i18n="pausedSub"></p>
       <button class="go" id="resume" data-i18n="resume">Continuă</button>
       <button class="alt" id="toMenu" data-i18n="menu">Meniu</button>
+      <button class="alt" id="stBtnP" data-i18n="statsB"></button>
       <p class="lbl0" id="logT" data-i18n="logT"></p>
       <div id="log"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="statsOv">
+    <div class="card">
+      <h2 data-i18n="statsT"></h2>
+      <pre id="statsTxt"></pre>
+      <button class="go" id="statsCopy" data-i18n="statsCopy"></button>
+      <button class="alt" id="statsReset" data-i18n="statsReset"></button>
+      <button class="alt" id="statsClose" data-i18n="statsClose"></button>
     </div>
   </div>
 
@@ -200,6 +221,7 @@ a.home .t::after{content:'Jocuri'} html[lang="en"] a.home .t::after{content:'Gam
       <p id="oRec"></p>
       <button class="go" id="again" data-i18n="again">Încă un meci</button>
       <button class="alt" id="seeField" data-i18n="seeField">Vezi terenul</button>
+      <button class="alt" id="stBtnO" data-i18n="statsB"></button>
       <button class="alt" id="toMenu2" data-i18n="menu">Meniu</button>
     </div>
   </div>
@@ -217,8 +239,29 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('rugby:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('rugby:' + k, JSON.stringify(v)); } catch {} }
 };
+/* ---------- statistics: what really happens in the matches, kept on this device to check the odds ---------- */
+const S0 = () => ({ matches: 0, sc: { you: { n: 0, w: 0, p: 0, taps: 0 }, cpu: { n: 0, w: 0, p: 0, taps: 0 }, by: { tackle: 0, pass: 0, kick: 0 } }, lo: { you: { n: 0, w: 0 }, cpu: { n: 0, w: 0 } },
+  tk: { you: { n: 0, normal: 0, cover: 0, over: 0, behind: 0, bad: 0 }, cpu: { n: 0, normal: 0, cover: 0, over: 0, behind: 0, bad: 0 } },
+  out: { broke: 0, offload: 0, knock: 0, won: 0, fifth: 0, ok: 0 }, kk: { you: { kick: 0, high: 0, touch: 0 }, cpu: { kick: 0, high: 0, touch: 0 } }, drops: 0, tries: [0, 0] });
+const mergeS = (d, s) => { for (const k in d) { const v = s && s[k]; if (Array.isArray(d[k])) { if (Array.isArray(v)) d[k] = d[k].map((x, i) => Number.isFinite(v[i]) ? v[i] : x); } else if (d[k] && typeof d[k] === 'object') mergeS(d[k], v); else if (Number.isFinite(v)) d[k] = v; } return d; };
+let STAT = mergeS(S0(), store.get('stats', null)), EVL = [];
+const sv = () => store.set('stats', STAT), sd = t => t ? 'cpu' : 'you';
+const lg = o => { EVL.push(o); if (EVL.length > 300) EVL.shift(); };
 /* ---------- texts ---------- */
 // rows a team is named after: its shirt colour (the kits are drawn at random every match)
+// the national teams at the top of the men's World Rugby ranking (the December 2026 table; the order is not used by the game).
+// ro/en = the name in the commentary, c = the country in the menu, a/b/pat = the shirt: main colour, second colour, pattern
+const TEAMS = [
+  { ro: 'Franța', c: 'France', en: 'French', a: '#1c3f94', b: '#ffffff', pat: 'plain' }, { ro: 'Irlanda', c: 'Ireland', en: 'Irish', a: '#14914f', b: '#ffffff', pat: 'plain' },
+  { ro: 'Noua Zeelandă', c: 'New Zealand', en: 'New Zealanders', a: '#141414', b: '#c8ccd2', pat: 'plain' }, { ro: 'Africa de Sud', c: 'South Africa', en: 'South Africans', a: '#1b6b3a', b: '#f2c230', pat: 'plain' },
+  { ro: 'Anglia', c: 'England', en: 'English', a: '#ffffff', b: '#1a2f6b', pat: 'plain' }, { ro: 'Scoția', c: 'Scotland', en: 'Scots', a: '#13275b', b: '#ffffff', pat: 'plain' },
+  { ro: 'Argentina', c: 'Argentina', en: 'Argentines', a: '#7ab8e8', b: '#ffffff', pat: 'hoops' }, { ro: 'Australia', c: 'Australia', en: 'Australians', a: '#f2c230', b: '#0b6b3a', pat: 'plain' },
+  { ro: 'Țara Galilor', c: 'Wales', en: 'Welsh', a: '#d0202e', b: '#ffffff', pat: 'plain' }, { ro: 'Fiji', c: 'Fiji', en: 'Fijians', a: '#ffffff', b: '#141414', pat: 'plain' },
+  { ro: 'Italia', c: 'Italy', en: 'Italians', a: '#1f6fd0', b: '#ffffff', pat: 'plain' }, { ro: 'Japonia', c: 'Japan', en: 'Japanese', a: '#c8102e', b: '#ffffff', pat: 'hoops' },
+  { ro: 'Georgia', c: 'Georgia', en: 'Georgians', a: '#ffffff', b: '#9b1b30', pat: 'plain' }, { ro: 'Portugalia', c: 'Portugal', en: 'Portuguese', a: '#a8192e', b: '#1b7a3c', pat: 'plain' },
+  { ro: 'Uruguay', c: 'Uruguay', en: 'Uruguayans', a: '#5aa9e6', b: '#141414', pat: 'plain' }
+];
+const STYK = ['bal', 'run', 'touch', 'high', 'tight'];
 const PAL = ['#ffd23f', '#c9304a', '#2e6fdb', '#ff7a1a', '#8e44ad', '#e84393', '#ffffff', '#1b1b1b', '#7a3b1e', '#9be3ff'], PATS = ['plain', 'hoops', 'stripe', 'half'];
 const COLN = { ro: ['galben', 'roșu', 'albastru', 'portocaliu', 'mov', 'roz', 'alb', 'negru', 'maro', 'bleu'],
   en: ['Yellows', 'Reds', 'Blues', 'Oranges', 'Purples', 'Pinks', 'Whites', 'Blacks', 'Browns', 'Sky Blues'] };
@@ -227,6 +270,23 @@ const roN = (n, one, many) => n === 1 ? one : n + (n % 100 >= 20 || (n > 0 && n 
 const I18N = {
   ro: {
     title: 'Rugby de buzunar', sound: 'Sunet', pause: 'Pauză', menu: 'Meniu',
+    teamQ1: 'Echipa ta:', teamQ2: 'Adversarul:', teamOpt: { '': 'Culori aleatorii', r: 'Națională aleatorie' },
+    teamN: i => 'echipa din ' + TEAMS[i].ro, teamNG: i => 'echipei din ' + TEAMS[i].ro,
+    styQ: 'Stilul calculatorului:', styNote: n => 'Calculatorul joacă: ' + n.toLowerCase() + '.',
+    sty: { bal: 'Echilibrat', run: 'Joc cu mingea în mână', touch: 'Lovituri în tușă', high: 'Lovituri înalte', tight: 'Joc pe aproape', rand: 'Aleatoriu' },
+    styD: { bal: 'Un amestec: aleargă, pasează și lovește rar mingea cu piciorul.', run: 'Pasează mult spre aripi și aproape nu lovește mingea cu piciorul.', touch: 'Lovește des în tușă din propria jumătate ca să câștige teren și să-ți dea marginea.', high: 'Trimite des mingi înalte și aleargă după ele: ai de prins sub presiune.', tight: 'Nu pasează deloc: aleargă drept înainte, placaj după placaj.', rand: 'Un stil ales la nimereală la începutul fiecărui meci.' },
+    statsB: 'Statistici', statsT: 'Statistici din meciuri', statsCopy: 'Copiază', statsCopied: 'Copiat!', statsReset: 'Șterge statisticile', statsClose: 'Închide',
+    statsTxt: S => {
+      const pc = (a, b) => b ? Math.round(100 * a / b) + '%' : '–', av = (a, b) => b ? (a / b).toFixed(1) : '–';
+      const sc = (x, w) => w + ': ' + x.n + ', câștigate ' + x.w + ' (' + pc(x.w, x.n) + '); șansa calculată de joc: ' + pc(x.p, x.n) + '; atingeri ÎMPINGE în medie: ' + av(x.taps, x.n);
+      const tk = (x, w) => w + ': ' + x.n + ' (normale ' + x.normal + ', de acoperire ' + x.cover + ', cu depășire ' + x.over + '). Placatorul a pornit din spatele purtătorului: ' + x.behind + '. Placaje din spate, greșeală: ' + x.bad;
+      const kk = (x, w) => w + ': înainte ' + x.kick + ', înalte ' + x.high + ', în tușă ' + x.touch;
+      return ['Meciuri: ' + S.matches, '', 'GRĂMEZI (introducerea)', sc(S.sc.you, 'Introduci tu'), sc(S.sc.cpu, 'Introduce calculatorul'), 'De la ce vin: placaj ' + S.sc.by.tackle + ', pasă ' + S.sc.by.pass + ', lovitură ' + S.sc.by.kick, '',
+        'MARGINI (aruncarea)', 'Arunci tu: ' + S.lo.you.n + ', câștigate ' + S.lo.you.w + ' (' + pc(S.lo.you.w, S.lo.you.n) + ')', 'Aruncă calculatorul: ' + S.lo.cpu.n + ', câștigate ' + S.lo.cpu.w + ' (' + pc(S.lo.cpu.w, S.lo.cpu.n) + ')', '',
+        'PLACAJE', tk(S.tk.you, 'Asupra ta'), tk(S.tk.cpu, 'Asupra calculatorului'),
+        'Urmarea placajelor: trecut de placaj ' + S.out.broke + ', pase din placaj ' + S.out.offload + ', mingea scăpată ' + S.out.knock + ', minge furată ' + S.out.won + ', al 5-lea placaj ' + S.out.fifth + ', simple ' + S.out.ok, '',
+        'LOVITURI', kk(S.kk.you, 'Tu'), kk(S.kk.cpu, 'Calculatorul'), 'Mingi scăpate sub minge: ' + S.drops, 'Eseuri: tu ' + S.tries[0] + ', calculatorul ' + S.tries[1]].join('\n');
+    },
     intro: 'Rugby pe ture, pe un teren de 7 × 10, cu câte 5 jucători: doi aripi și trei centri. Alergi, pasezi doar înapoi, lovești mingea cu piciorul și placezi. Ai 5 placaje ca să ajungi la linia de eseu; eseul valorează 5 puncte.',
     lenQ: 'Durata:', len1: 'O repriză', len1Sub: '5 posesii fiecare', len2: 'Două reprize', len2Sub: 'meciul întreg',
     comQ: 'Comentator:', comVoice: 'Cu voce', comText: 'Doar text', comOff: 'Fără',
@@ -279,6 +339,23 @@ const I18N = {
   },
   en: {
     title: 'Pocket Rugby', sound: 'Sound', pause: 'Pause', menu: 'Menu',
+    teamQ1: 'Your team:', teamQ2: 'Opponent:', teamOpt: { '': 'Random colours', r: 'Random national team' },
+    teamN: i => TEAMS[i].en, teamNG: i => TEAMS[i].en,
+    styQ: 'Computer style:', styNote: n => 'The computer plays: ' + n.toLowerCase() + '.',
+    sty: { bal: 'Balanced', run: 'Running game', touch: 'Kicks to touch', high: 'High kicks', tight: 'Tight game', rand: 'Random' },
+    styD: { bal: 'A mix: it runs, passes and rarely kicks.', run: 'Passes a lot to the wingers and hardly ever kicks.', touch: 'Kicks to touch often from its own half to gain ground and give you the lineout.', high: 'Sends up lots of high balls and chases them: you have to catch under pressure.', tight: 'Never passes: runs straight ahead, tackle after tackle.', rand: 'A style picked at random at the start of every match.' },
+    statsB: 'Statistics', statsT: 'Match statistics', statsCopy: 'Copy', statsCopied: 'Copied!', statsReset: 'Clear statistics', statsClose: 'Close',
+    statsTxt: S => {
+      const pc = (a, b) => b ? Math.round(100 * a / b) + '%' : '–', av = (a, b) => b ? (a / b).toFixed(1) : '–';
+      const sc = (x, w) => w + ': ' + x.n + ', won ' + x.w + ' (' + pc(x.w, x.n) + '); odds the game used: ' + pc(x.p, x.n) + '; PUSH taps on average: ' + av(x.taps, x.n);
+      const tk = (x, w) => w + ': ' + x.n + ' (normal ' + x.normal + ', cover ' + x.cover + ', sprint round ' + x.over + '). Tackler started behind the carrier: ' + x.behind + '. Tackles from behind, a bug: ' + x.bad;
+      const kk = (x, w) => w + ': ahead ' + x.kick + ', high ' + x.high + ', to touch ' + x.touch;
+      return ['Matches: ' + S.matches, '', 'SCRUMS (the feed)', sc(S.sc.you, 'You feed'), sc(S.sc.cpu, 'Computer feeds'), 'Caused by: tackle ' + S.sc.by.tackle + ', pass ' + S.sc.by.pass + ', kick ' + S.sc.by.kick, '',
+        'LINEOUTS (the throw)', 'You throw: ' + S.lo.you.n + ', won ' + S.lo.you.w + ' (' + pc(S.lo.you.w, S.lo.you.n) + ')', 'Computer throws: ' + S.lo.cpu.n + ', won ' + S.lo.cpu.w + ' (' + pc(S.lo.cpu.w, S.lo.cpu.n) + ')', '',
+        'TACKLES', tk(S.tk.you, 'On you'), tk(S.tk.cpu, 'On the computer'),
+        'What tackles led to: broken ' + S.out.broke + ', offloads ' + S.out.offload + ', knock-ons ' + S.out.knock + ', ball stolen ' + S.out.won + ', 5th tackle ' + S.out.fifth + ', plain ' + S.out.ok, '',
+        'KICKS', kk(S.kk.you, 'You'), kk(S.kk.cpu, 'Computer'), 'Balls dropped under a kick: ' + S.drops, 'Tries: you ' + S.tries[0] + ', computer ' + S.tries[1]].join('\n');
+    },
     intro: 'Turn-based rugby on a 7 × 10 pitch, 5 players a side: two wingers and three centres. Run, pass only backwards, kick and tackle. You have 5 tackles to reach the try line; a try is worth 5 points.',
     lenQ: 'Length:', len1: 'One half', len1Sub: '5 possessions each', len2: 'Two halves', len2Sub: 'the full match',
     comQ: 'Commentator:', comVoice: 'With voice', comText: 'Text only', comOff: 'Off',
@@ -461,6 +538,7 @@ setInterval(() => {
    Each side has 5 players; id 0 and 4 are the wingers (W), 1..3 the centres (C). */
 let R = Math.random;        // the dice: seeded for the match of the day
 let G = null;               // { halves, daily }
+let myPick = store.get('my', ''), opPick = store.get('op', ''), sty = 'bal', styPick = store.get('sty', 'bal'); if (styPick !== 'rand' && !STYK.includes(styPick)) styPick = 'bal';   // the computer's style of play
 let flying = 0, kit = [], celeb = false, mv = null, els = {}, arrow = null, arrowT = 0, flip = false, counts = [1, 0], half = 1, hist = [], poss = -1, lastTry = null, rp = null,
   lastKey = '', slow = false, st0 = {}, sprinted = {}, pre = '', tag = '', used = {}, plan = null, snap = [], aim = false, P = [], ball = null, turn = 0, score = [0, 0], tackles = 0, sel = null,
   note = '', idle = 0, busy = false, over = false, near = [0, 0], lock = null, replayStop = () => {};
@@ -518,7 +596,7 @@ function run(s) {
     const cov = P.find(q => canTackle(q, ball));
     if (cov && !canBreak(ball)) { pre = T('lastDitch')(nm(cov)); return tackle(cov); }
     if (cov) { used[ball.t + '' + ball.id] = true; pre = T('breakLast')(nm(cov)); }
-    const t = ball.t; score[t] += 5; tackles = 0; used = {}; tag = 'try'; ev('try', t);
+    const t = ball.t; score[t] += 5; tackles = 0; used = {}; tag = 'try'; ev('try', t); STAT.tries[t]++; sv();
     note = pre + (t ? T('tryCpu') : T('tryYou')); pre = ''; lastTry = { frames: [...hist, snapFrame()] };
     scored();
     mob(t); lastTry.frames.push(snapFrame()); busy = true; plan = null; celeb = true; draw();
@@ -550,7 +628,7 @@ function support() {
   });
 }
 function pass(q) {
-  if (R() < .05) { ev('knockon', ball.t); tackles = 0; used = {}; scrumStart(1 - ball.t, q.x, q.y); return; }
+  if (R() < .05) { ev('knockon', ball.t); tackles = 0; used = {}; scrumStart(1 - ball.t, q.x, q.y, 'pass'); return; }
   ev('pass', ball.t); setArrow(ball, q, 'pass'); flyBall(ball, q, 'pass'); slow = false; tag = ''; keep(); aim = false; ball = q; support(); note = T('passed'); end();
 }
 // where a kick can land: one column left or right, n rows on, on the nearest free square; c = who gets there first
@@ -569,6 +647,7 @@ function chase(K, q, c, hi) {
 }
 function kick(qq, hi) {
   if (over || turn != ball.t) return;
+  STAT.kk[sd(ball.t)][hi ? 'high' : 'kick']++; sv();
   slow = false; tag = ''; ev(hi ? 'high' : 'kick', ball.t); keep();
   const K = ball.t, q = qq || spots(hi ? 3 : 4)[R() < .5 ? 0 : 1], c = q.c;
   setArrow(ball, q, 'kick'); const fd = flyBall(ball, q, hi ? 'high' : 'kick');
@@ -578,8 +657,8 @@ function kick(qq, hi) {
   if (c.t != K) {
     const n = P.filter(p => p.t == K && dist(p, c) <= 1).length;
     if (R() < Math.min(.5, (hi ? .15 : .05) + .15 * n)) {
-      tag = 'drop'; ev('drop', c.t);
-      if (R() < .8) { tackles = 0; used = {}; scrumStart(K, c.x, c.y); return; }
+      tag = 'drop'; ev('drop', c.t); STAT.drops++; sv();
+      if (R() < .8) { tackles = 0; used = {}; scrumStart(K, c.x, c.y, 'kick'); return; }
       const d = dir(K), want = { x: cl(c.x + (R() < .5 ? -1 : 1) * (R() < .5 ? 0 : 1), 0, 6), y: cl(c.y + d * (R() < .5 ? 1 : 2), 1, 8) };
       let sq = null, bv = 99;
       for (let x = 0; x < 7; x++) for (let y = 0; y < 10; y++) { const v = dist({ x, y }, want) * 10 + R(); if (!at(x, y) && v < bv) { bv = v; sq = { x, y }; } }
@@ -609,6 +688,23 @@ function randKit() {
   const r = () => PAL[0 | R() * PAL.length], pt = () => PATS[0 | R() * 4]; let a0, b0, a1, b1;
   do { a0 = r(); b0 = r(); a1 = r(); b1 = r(); } while (cdist(a0, a1) < 260 || cdist(a0, b0) < 150 || cdist(a1, b1) < 150 || cdist(a0, b1) < 120 || cdist(a1, b0) < 120);
   kit = [{ a: a0, b: b0, pat: pt() }, { a: a1, b: b1, pat: pt() }];
+}
+// the kits of a match: random colours (the default) or national teams; two nations in similar shirts: the opponent wears its second colours
+function chooseKits() {
+  if (myPick === '' && opPick === '') return randKit();
+  const n = TEAMS.length, pi = v => v === 'r' ? 0 | R() * n : +v;
+  let i = myPick === '' ? -1 : pi(myPick), j = opPick === '' ? -1 : pi(opPick);
+  if (i >= 0 && i === j) j = (j + 1 + (0 | R() * (n - 1))) % n;
+  let k0 = i >= 0 ? { a: TEAMS[i].a, b: TEAMS[i].b, pat: TEAMS[i].pat, tm: i } : null, k1 = j >= 0 ? { a: TEAMS[j].a, b: TEAMS[j].b, pat: TEAMS[j].pat, tm: j } : null;
+  const clash = (x, y) => cdist(x.a, y.a) < 260;
+  if (k0 && k1) {
+    if (clash(k0, k1)) for (const x of [{ a: k1.b, b: k1.a }, { a: '#ffffff', b: '#141414' }, { a: '#141414', b: '#ffffff' }, { a: '#ffd23f', b: '#141414' }]) { const t = { ...k1, a: x.a, b: x.b }; if (!clash(k0, t)) { k1 = t; break; } }
+  } else {
+    const fixed = k0 || k1; let t, g = 0;
+    do { const c = () => PAL[0 | R() * PAL.length]; let a, b; do { a = c(); b = c(); } while (cdist(a, b) < 150); t = { a, b, pat: PATS[0 | R() * 4], tm: -1 }; } while (clash(fixed, t) && ++g < 60);
+    if (k0) k1 = t; else k0 = t;
+  }
+  kit = [k0, k1];
 }
 const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8 & 255) * 587) + (n & 255) * 114) / 1000; };
 const skins = ['#f1c9a5', '#d9a273', '#a8744a', '#7a4e2d'];
@@ -718,7 +814,7 @@ function setSound(on) { soundOn = on; store.set('sound', on); $('snd').classList
 const ST = { tk: [0, 0], to: [0, 0], ki: [0, 0], ms: [0, 0] };
 let SQ = [], spk = false, lastSpeak = Date.now(), log = [];
 const resetST = () => { for (const k in ST) ST[k] = [0, 0]; };
-const tn = t => kit[t] ? T('team')(PAL.indexOf(kit[t].a)) : '', tg = t => kit[t] ? T('teamG')(PAL.indexOf(kit[t].a)) : '';
+const tn = t => kit[t] ? (kit[t].tm >= 0 ? T('teamN')(kit[t].tm) : T('team')(PAL.indexOf(kit[t].a))) : '', tg = t => kit[t] ? (kit[t].tm >= 0 ? T('teamNG')(kit[t].tm) : T('teamG')(PAL.indexOf(kit[t].a))) : '';
 const capS = s => s.replace(/(^|[.!?]\s+)([a-zăâîșț])/g, (m, a, b) => a + b.toUpperCase());
 const fmt = (x, t) => capS(x.replace(/{Ag}/g, tg(t)).replace(/{Dg}/g, tg(1 - t)).replace(/{A}/g, tn(t)).replace(/{D}/g, tn(1 - t)).replace('{n}', tackles)
   .replace('{tk}', T('tkx')(ST.tk[1 - t])).replace('{ms}', T('msx')(ST.ms[1 - t])).replace('{to}', T('tox')(ST.to[1 - t])).replace('{ki2}', T('kix')(ST.ki[1 - t])).replace('{ki}', T('kix')(ST.ki[t]))
@@ -771,6 +867,7 @@ setInterval(() => {
 const touchSpot = () => { const t = ball.t, ownHalf = t == 0 ? ball.y >= 5 : ball.y <= 4; let y = cl(ball.y + dir(t) * 7, 1, 8); if (ownHalf) y = t == 0 ? Math.max(y, 3) : Math.min(y, 6); return { x: ball.x <= 3 ? 0 : 6, y, c: { t: 1 - t } }; };
 function touchKick() {
   if (over || turn != ball.t) return;
+  STAT.kk[sd(ball.t)].touch++; sv();
   const K = ball.t, q = touchSpot(); slow = false; tag = ''; ev('touch', K); keep(); setArrow(ball, q, 'kick'); const fd = flyBall(ball, q, 'kick');
   aim = false; sel = null; busy = true; plan = null; note = T('touchNote')(tn(1 - K)); draw();
   later(() => lineoutStart(1 - K, q.x, q.y), fd + 200);
@@ -785,11 +882,13 @@ function lineoutStart(Tm, xT, y) {
 function lineoutGo(i) {
   const L = lock; if (!L || L.k != 'lineout') return; lock = null; busy = true;
   const hT = L.T == 0, slot = hT ? i : 0 | R() * 3, guess = hT ? 0 | R() * 3 : i, steal = R() < (slot == guess ? .6 : .1), W = steal ? 1 - L.T : L.T, w = T('slotW');
+  { const x = STAT.lo[sd(L.T)]; x.n++; if (!steal) x.w++; lg({ e: 'lineout', throw: sd(L.T), slot, guess, steal }); sv(); }
   flyBall(L.M[0], L.M[slot + 1], 'pass'); tag = steal ? 'lineoutSteal' : 'lineoutWin'; ev(steal ? 'lineoutsteal' : 'lineoutwin', W);
   note = T('loRes')(w[slot], w[guess], steal); draw();
   later(() => { setup(W, cl(L.xT + L.inn * (slot + 1), 0, 6), cl(L.y, 1, 8), 2); tackles = 0; used = {}; slow = false; next(); }, 1900);
 }
-function scrumStart(F, x, y) {
+function scrumStart(F, x, y, src) {
+  if (src) { STAT.sc.by[src]++; sv(); }
   const cx = cl(x, 1, 5), yy = cl(y, 2, 7), d = dir(F), A = P.filter(p => p.t == F).sort((a, b) => a.id - b.id), B = P.filter(p => p.t != F).sort((a, b) => a.id - b.id), put = (p, xx, y2) => { p.x = cl(xx, 0, 6); p.y = cl(y2, 0, 9); };
   [-1, 0, 1].forEach((o, i) => { put(A[i], cx + o, yy); put(B[i], cx + o, yy + d); }); put(A[3], cx, yy - d); put(A[4], cx + 2, yy - 2 * d); put(B[3], cx, yy + 2 * d); put(B[4], cx - 2, yy + 3 * d);
   ball = A[3]; turn = F; sel = null; tag = 'scrum'; ev('scrum', F); busy = false; lock = { k: 'scrum', F, cx, y: yy, taps: 0 }; note = T('scrumNote')(tn(F)); draw();
@@ -798,21 +897,22 @@ function scrumStart(F, x, y) {
 function scrumEnd() {
   const L = lock; if (!L || L.k != 'scrum') return; lock = null; busy = true;
   const p = L.F == 0 ? Math.min(.9, .65 + .03 * L.taps) : Math.max(.3, .7 - .04 * L.taps), win = R() < p, W = win ? L.F : 1 - L.F;
+  { const x = STAT.sc[sd(L.F)]; x.n++; x.p += p; x.taps += L.taps; if (win) x.w++; lg({ e: 'scrum', feed: sd(L.F), taps: L.taps, p: +p.toFixed(2), win }); sv(); }
   tag = win ? 'scrumWin' : 'scrumSteal'; ev(win ? 'scrumwin' : 'scrumsteal', W); note = win ? T('scWin') : T('scLost'); draw();
   later(() => { setup(W, L.cx, L.y, 2); tackles = 0; used = {}; slow = win; next(); }, 1800);
 }
 function setArrow(a, b, k) { arrow = { ax: a.x, ay: a.y, bx: b.x, by: b.y, k }; const id = ++arrowT; setTimeout(() => { if (arrowT === id) { arrow = null; draw(); } }, 1400); }
-function snapFrame() { return { P: P.map(p => ({ t: p.t, x: p.x, y: p.y, id: p.id })), b: P.indexOf(ball), turn, tackles, note, tag, fl: flip, u: { ...used }, s: JSON.stringify(st0) }; }
+function snapFrame() { return { P: P.map(p => ({ t: p.t, x: p.x, y: p.y, id: p.id })), b: P.indexOf(ball), turn, tackles, note, tag, fl: flip, u: { ...used }, s: JSON.stringify(st0), ar: arrow ? { ...arrow } : null }; }
 // plays back the possession that ended in the last try, a frame every 1.4 s
 function replay() {
   if (rp) return replayStop();
   if (!lastTry || busy || lock || over) return;
   const bk = { flip, P, ball, turn, tackles, note, tag, plan, sel, slow, busy, used, st0, aim }, F = lastTry.frames; let i = 0, alive = true;
   busy = true; plan = null; arrow = null; sel = null; aim = false; slow = false;
-  const stop = () => { alive = false; rp = null; ({ flip, P, ball, turn, tackles, note, tag, plan, sel, slow, busy, used, st0, aim } = bk); replayStop = () => {}; els = {}; $('pieces').innerHTML = ''; draw(); };
+  const stop = () => { alive = false; rp = null; ({ flip, P, ball, turn, tackles, note, tag, plan, sel, slow, busy, used, st0, aim } = bk); replayStop = () => {}; arrow = null; ++arrowT; els = {}; $('pieces').innerHTML = ''; draw(); };
   const step = () => {
     if (!alive) return; if (i >= F.length) return stop();
-    const f = F[i]; P = f.P.map(p => ({ ...p })); ball = P[f.b]; turn = f.turn; tackles = f.tackles; note = f.note; tag = f.tag; flip = f.fl; used = f.u; st0 = JSON.parse(f.s);
+    const f = F[i]; P = f.P.map(p => ({ ...p })); ball = P[f.b]; turn = f.turn; tackles = f.tackles; note = f.note; tag = f.tag; flip = f.fl; used = f.u; st0 = JSON.parse(f.s); arrow = f.ar ? { ...f.ar } : null; ++arrowT;
     rp = { i: ++i, n: F.length }; draw(); later(step, 1400);
   };
   replayStop = stop; els = {}; $('pieces').innerHTML = ''; step();
@@ -838,9 +938,18 @@ function next() {
 }
 function tackle(p) {
   setArrow(p, ball, 'tackle');
-  if (ready(p) && !(!p.lag && !off(p) && inReach(p, ball))) { const ov = overtake(p, ball); if (ov) { keep(); p.x = ov.x; p.y = ov.y; mv = p; mark(p); pre += T('wingRound'); } }
+  // the books: how this tackle was made, and whether the tackler stood behind the carrier (he must not)
+  const tkS = STAT.tk[sd(ball.t)], d0 = dist(p, ball), behind0 = (p.y - ball.y) * dir(p.t) > 0, tkx = { sx: p.x, sy: p.y };
+  if (ready(p) && !(!p.lag && !off(p) && inReach(p, ball))) { const ov = overtake(p, ball); if (ov) { setArrow({ x: tkx.sx, y: tkx.sy }, ov, 'move'); arrow.n = { ax: ov.x, ay: ov.y, bx: ball.x, by: ball.y, k: 'tackle' }; keep(); p.x = ov.x; p.y = ov.y; mv = p; mark(p); pre += T('wingRound'); } }
   else if (wing(p) && dist(p, ball) == 2) mark(p);
+  {
+    const ended = (p.y - ball.y) * dir(p.t) > 0, kind = p.x !== tkx.sx || p.y !== tkx.sy ? 'over' : d0 == 2 ? 'cover' : 'normal';
+    tkS.n++; tkS[kind]++; if (behind0) tkS.behind++; if (ended) tkS.bad++;
+    lg({ e: 'tackle', on: sd(ball.t), kind, from: [tkx.sx, tkx.sy], to: [p.x, p.y], carrier: [ball.x, ball.y], startedBehind: behind0, endedBehind: ended }); sv();
+    if (ended) { note = ''; return end(); }   // a tackle from behind is never allowed: it is dropped, and the books show it
+  }
   if (canBreak(ball)) {
+    STAT.out.broke++; sv();
     keep(); used[ball.t + '' + ball.id] = true; tag = 'missed'; ev('missed', ball.t);
     const h = { x: ball.x, y: ball.y - dir(ball.t) }; let b = null, bv = 99;
     for (let x = 0; x < 7; x++) for (let y = 0; y < 10; y++) { const v = dist({ x, y }, h) * 10 + Math.abs(x - h.x) * .1; if (!at(x, y) && v < bv) { bv = v; b = { x, y }; } }
@@ -851,11 +960,13 @@ function tackle(p) {
   tackles++;
   const mt = P.filter(q => q.t == ball.t && q !== ball && dist(q, ball) == 1 && (q.y - ball.y) * dir(q.t) <= 0);
   if (tackles < 5 && mt.length && R() < .25) {
+    STAT.out.offload++; sv();
     const q = mt[0 | R() * mt.length]; setArrow(ball, q, 'pass'); flyBall(ball, q, 'pass'); ball = q; support(); turn = q.t; sel = null; tag = 'offload'; ev('offload', ball.t);
     note = pre + T('offloadNote')(tackles, nm(q)); pre = ''; return next();
   }
-  if (tackles < 5 && R() < .08) { ev('knockon', ball.t); tackles = 0; used = {}; scrumStart(1 - ball.t, ball.x, ball.y); return; }
+  if (tackles < 5 && R() < .08) { ev('knockon', ball.t); tackles = 0; used = {}; STAT.out.knock++; scrumStart(1 - ball.t, ball.x, ball.y, 'tackle'); return; }
   const t = ball.t, x = ball.x, y = ball.y, steal = R() < .12, lost = tackles >= 5 || steal;
+  STAT.out[lost ? (steal && tackles < 5 ? 'won' : 'fifth') : 'ok']++; sv();
   tag = lost ? (steal && tackles < 5 ? 'won' : 'fifth') : 'tackle'; ev(lost ? (steal && tackles < 5 ? 'steal' : 'fifth') : 'tackle', t); if (tackles == 4 && !lost) ev('fourth', t);
   note = pre + (lost ? (steal && tackles < 5 ? T('wonBall') : T('fifthNote')) : T('tackled')(!!t)); pre = '';
   if (lost) { tackles = 0; used = {}; setup(1 - t, x, cl(y, 1, 8), 2); } else { setup(t, x, cl(y - dir(t), 1, 8), 2); slow = true; }
@@ -870,7 +981,30 @@ function cpuDefend() {
   if (!m) return { go: () => { note = ''; end(); } };
   return { from: m.p, to: m.s, k: 'move', go: () => { mv = m.p; setArrow(m.p, m.s, 'move'); keep(); tag = ''; if (dist(m.p, m.s) == 2) mark(m.p); note = T('cpuMoved')(nm(m.p), nm(m.s)); m.p.x = m.s.x; m.p.y = m.s.y; line(1, m.p); end(); } };
 }
+// the other styles of the computer: how often it kicks (own half, middle, far), how many of those are high or to touch, how much it passes
+const STY = {
+  run: { kick: [0, 0, 0], hi: 0, touch: 0, pass: .7, passMax: 2, last: .5 },
+  touch: { kick: [.4, .25, .03], hi: .1, touch: .8, pass: .3, passMax: 1, last: 1 },
+  high: { kick: [.35, .28, .1], hi: .9, touch: .05, pass: .3, passMax: 1, last: 1 },
+  tight: { kick: [.03, 0, 0], hi: .2, touch: 0, pass: 0, passMax: 0, last: 1, direct: true }
+};
+function cpuStyle() {
+  const Y = STY[sty], runs = squares(ball, 2), free = mates().find(q => !danger(q, 1)), fr = ball.y / 9, z = fr < .4 ? 0 : fr < .7 ? 1 : 2;
+  const hiK = R() < Y.hi, ksp = spots(hiK ? 3 : 4)[R() < .5 ? 0 : 1], act = (to, go) => ({ from: ball, to, k: to && to.c ? 'kick' : P.includes(to) ? 'pass' : 'run', go });
+  const move = s => act(s, () => { note = T('cpuRan')(nm(ball), nm(s)); run(s); });
+  const goal = runs.find(s => s.y == 9); if (goal) return move(goal);
+  const kickPlan = () => R() < Y.touch && z < 2 ? act(touchSpot(), touchKick) : act(ksp, () => kick(ksp, hiK));
+  if (tackles == 4) { if (R() < Y.last) return kickPlan(); }
+  else if (R() < Y.kick[z] * (1 + tackles * .15)) return kickPlan();
+  if (free && idle < Y.passMax && R() < Y.pass) return act(free, () => { idle++; note = T('cpuPassed')(nm(free)); pass(free); });
+  idle = 0;
+  // run on: the furthest safe square, or (the tight game) the furthest square of all, straight ahead
+  const pick = a => a.sort((p, q) => q.y - p.y || Math.abs(p.x - ball.x) - Math.abs(q.x - ball.x))[0];
+  const f = Y.direct ? pick(runs.slice()) : (pick(runs.filter(s => !danger(s, 1) && s.y > ball.y)) || pick(runs.slice()));
+  return f ? move(f) : kickPlan();
+}
 function cpuAttack() {
+  if (sty !== 'bal') return cpuStyle();
   const runs = squares(ball, 2), safe = runs.filter(s => !danger(s, 1)).sort((a, b) => b.y - a.y), ms = mates(), free = ms.find(q => !danger(q, 1));
   const hiK = R() < .35, ksp = spots(hiK ? 3 : 4)[R() < .5 ? 0 : 1], act = (to, go) => ({ from: ball, to, k: to && to.c ? 'kick' : P.includes(to) ? 'pass' : 'run', go });
   const move = s => act(s, () => { note = T('cpuRan')(nm(ball), nm(s)); run(s); });
@@ -943,16 +1077,15 @@ function draw() {
   }
   for (const k in els) if (!seen.has(k)) { els[k].remove(); delete els[k]; }
   {
-    const k = arrow && { run: '#fff', move: '#fff', pass: '#ffd23f', tackle: '#ff5a5a', kick: '#9fd3ff' }[arrow.k] || '#fff', m = (x, y) => [(flip ? 6 - x : x) + .5, (flip ? 9 - y : y) + .5];
-    let h = '';
-    if (arrow) {
-      const [a, b] = m(arrow.ax, arrow.ay), [c, d] = m(arrow.bx, arrow.by), L = Math.hypot(c - a, d - b);
-      if (L > .1) {
-        const u = (c - a) / L, v = (d - b) / L, x1 = a + u * .28, y1 = b + v * .28, x2 = c - u * .42, y2 = d - v * .42, w = arrow.k == 'tackle' ? .2 : .14, da = arrow.k == 'pass' || arrow.k == 'kick' ? ' stroke-dasharray=".28 .16"' : '';
-        h = `<defs><marker id="ah" viewBox="0 0 4 4" refX="3" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0L4,2L0,4z" fill="${k}"/></marker></defs><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-opacity=".45" stroke-width="${w + .1}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${k}" stroke-width="${w}" stroke-linecap="round"${da} marker-end="url(#ah)"/>`;
-      }
+    const COL = { run: '#fff', move: '#fff', pass: '#ffd23f', tackle: '#ff5a5a', kick: '#9fd3ff' }, m = (x, y) => [(flip ? 6 - x : x) + .5, (flip ? 9 - y : y) + .5];
+    let h = '<defs>' + Object.keys(COL).map(k => `<marker id="ah-${k}" viewBox="0 0 4 4" refX="3" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0L4,2L0,4z" fill="${COL[k]}"/></marker>`).join('') + '</defs>';
+    for (let a = arrow; a; a = a.n) {
+      const col = COL[a.k] || '#fff', [x0, y0] = m(a.ax, a.ay), [x9, y9] = m(a.bx, a.by), L = Math.hypot(x9 - x0, y9 - y0);
+      if (L <= .1) continue;
+      const u = (x9 - x0) / L, v = (y9 - y0) / L, x1 = x0 + u * .28, y1 = y0 + v * .28, x2 = x9 - u * .42, y2 = y9 - v * .42, w = a.k == 'tackle' ? .2 : .14, da = a.k == 'pass' || a.k == 'kick' ? ' stroke-dasharray=".28 .16"' : '';
+      h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-opacity=".45" stroke-width="${w + .1}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"${da} marker-end="url(#ah-${a.k in COL ? a.k : 'run'})"/>`;
     }
-    $('arrows').innerHTML = h;
+    $('arrows').innerHTML = arrow ? h : '';
   }
   drawBar(att);
 }
@@ -982,7 +1115,7 @@ function setHud() {
   const on = !!(P.length && ball && (state === 'play' || state === 'paused' || state === 'over' || state === 'view'));
   $('hud').style.visibility = on ? '' : 'hidden';
   if (!on) return;
-  $('nA').textContent = T('you'); $('nB').textContent = T('cpu');
+  $('nA').textContent = T('you'); $('nB').textContent = T('cpu'); $('pA').title = tn(0); $('pB').title = tn(1);
   $('sA').textContent = score[0]; $('sB').textContent = score[1];
   for (const [i, k] of [[0, 'kA'], [1, 'kB']]) if (kit[i]) { $(k).style.background = kit[i].a; $(k).style.boxShadow = 'inset 0 0 0 3px ' + kit[i].b; }
   const a = ball.t;
@@ -1008,14 +1141,14 @@ function drawField() {
 /* ---------- saving: the match is kept at the start of each of your turns, and checked before it is used again ---------- */
 function saveGame() {
   if (!G || G.daily || over || busy || lock || celeb || rp || turn !== 0) return;
-  store.set('match', { v: 1, halves: G.halves, P: P.map(p => [p.t, p.x, p.y, p.id, p.lag ? 1 : 0]), b: P.indexOf(ball), turn, tackles, score, half, flip, counts, poss, used: Object.keys(used),
-    st0: Object.keys(st0).map(k => [k, st0[k].sp, st0[k].cd]), slow, kit: kit.map(k => [PAL.indexOf(k.a), PAL.indexOf(k.b), PATS.indexOf(k.pat)]), near, idle });
+  store.set('match', { v: 3, sty, halves: G.halves, P: P.map(p => [p.t, p.x, p.y, p.id, p.lag ? 1 : 0]), b: P.indexOf(ball), turn, tackles, score, half, flip, counts, poss, used: Object.keys(used),
+    st0: Object.keys(st0).map(k => [k, st0[k].sp, st0[k].cd]), slow, kit: kit.map(k => [k.a, k.b, PATS.indexOf(k.pat), k.tm >= 0 ? k.tm : -1]), near, idle });
 }
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 function savedGame() {
   const m = store.get('match', null);
   try {
-    if (!m || typeof m !== 'object' || m.v !== 1 || !(m.halves === 1 || m.halves === 2) || !Array.isArray(m.P) || m.P.length !== 10) return null;
+    if (!m || typeof m !== 'object' || m.v !== 3 || !STYK.includes(m.sty) || !(m.halves === 1 || m.halves === 2) || !Array.isArray(m.P) || m.P.length !== 10) return null;
     const seen = new Set(), ids = new Set();
     for (const p of m.P) {
       if (!Array.isArray(p) || p.length !== 5 || !int(p[0], 0, 1) || !int(p[1], 0, 6) || !int(p[2], 0, 9) || !int(p[3], 0, 4) || !int(p[4], 0, 1)) return null;
@@ -1026,7 +1159,7 @@ function savedGame() {
     if (!Array.isArray(m.counts) || m.counts.length !== 2 || !m.counts.every(c => int(c, 0, 5)) || !int(m.poss, 0, 1) || m.P[m.b][0] !== m.poss) return null;
     if (!Array.isArray(m.used) || m.used.length > 10 || !m.used.every(k => typeof k === 'string' && /^[01][0-4]$/.test(k))) return null;
     if (!Array.isArray(m.st0) || m.st0.length > 10 || !m.st0.every(e => Array.isArray(e) && e.length === 3 && typeof e[0] === 'string' && /^[01][0-4]$/.test(e[0]) && int(e[1], 0, 2) && int(e[2], 0, 3))) return null;
-    if (!Array.isArray(m.kit) || m.kit.length !== 2 || !m.kit.every(k => Array.isArray(k) && k.length === 3 && int(k[0], 0, PAL.length - 1) && int(k[1], 0, PAL.length - 1) && int(k[2], 0, PATS.length - 1))) return null;
+    if (!Array.isArray(m.kit) || m.kit.length !== 2 || !m.kit.every(k => Array.isArray(k) && k.length === 4 && /^#[0-9a-f]{6}$/i.test(k[0]) && /^#[0-9a-f]{6}$/i.test(k[1]) && int(k[2], 0, PATS.length - 1) && int(k[3], -1, TEAMS.length - 1))) return null;
     if (!Array.isArray(m.near) || m.near.length !== 2 || !m.near.every(v => v === 0 || v === 1) || !int(m.idle, 0, 3)) return null;
     return m;
   } catch { return null; }
@@ -1034,7 +1167,7 @@ function savedGame() {
 function applySaved(m) {
   P = m.P.map(p => ({ t: p[0], x: p[1], y: p[2], id: p[3], lag: !!p[4] })); ball = P[m.b]; turn = m.turn; tackles = m.tackles; score = m.score.slice(); half = m.half; flip = m.flip;
   counts = m.counts.slice(); poss = m.poss; used = {}; for (const k of m.used) used[k] = true; st0 = {}; for (const [k, sp, cd] of m.st0) st0[k] = { sp, cd };
-  slow = m.slow; kit = m.kit.map(k => ({ a: PAL[k[0]], b: PAL[k[1]], pat: PATS[k[2]] })); near = m.near.slice(); idle = m.idle; hist = [snapFrame()];
+  slow = m.slow; kit = m.kit.map(k => ({ a: k[0], b: k[1], pat: PATS[k[2]], tm: k[3] })); near = m.near.slice(); idle = m.idle; sty = m.sty; hist = [snapFrame()];
 }
 const getRec = () => { const r = store.get('rec' + halves, null); return r && int(r.w, 0, 1e6) && int(r.d, 0, 1e6) && int(r.l, 0, 1e6) ? r : { w: 0, d: 0, l: 0 }; };
 
@@ -1044,12 +1177,14 @@ function newMatch(opts) {
   Q = []; replayStop(); hush(); log = []; $('cap').textContent = '';
   G = { halves: opts.daily ? 1 : opts.halves, daily: !!opts.daily };
   R = opts.daily && window.__daily ? __daily.rng('match') : Math.random;
+  sty = opts.daily ? 'bal' : styPick === 'rand' ? STYK[0 | R() * STYK.length] : styPick;
   snap = []; aim = false; used = {}; arrow = null; plan = null; lock = null; resetST(); near = [0, 0]; celeb = false; rp = null; flip = false; counts = [1, 0]; half = 1;
   lastTry = null; hist = []; poss = -1; slow = false; tag = ''; st0 = {}; sprinted = {}; score = [0, 0]; tackles = 0; over = false; busy = false; note = ''; pre = ''; mv = null;
   els = {}; $('pieces').innerHTML = ''; barKey = '';
+  if (!opts.saved) { STAT.matches++; sv(); EVL = []; }
   if (opts.saved) { applySaved(opts.saved); halves = G.halves = opts.saved.halves; }
-  else { randKit(); setup(0, 3, 7); poss = 0; hist = [snapFrame()]; }
-  if (G.daily) note = T('dailyNote');
+  else { if (G.daily) randKit(); else chooseKits(); setup(0, 3, 7); poss = 0; hist = [snapFrame()]; }
+  if (G.daily) note = T('dailyNote'); else if (sty !== 'bal' && !opts.saved) note = T('styNote')(T('sty')[sty]);
 }
 function startMatch(opts) {
   audio();
@@ -1071,6 +1206,13 @@ function finish() {
   later(() => { if (state === 'over') show('over'); }, 1600);
 }
 function refreshMenu() {
+  const ss = $('selSty'); if (ss.dataset.l !== lang) { ss.textContent = ''; for (const k of [...STYK, 'rand']) { const o = document.createElement('option'); o.value = k; o.textContent = T('sty')[k]; ss.append(o); } ss.dataset.l = lang; }
+  ss.value = styPick; $('styD').textContent = T('styD')[styPick];
+  for (const [id, v] of [['selMy', myPick], ['selOp', opPick]]) {
+    const e = $(id);
+    if (e.dataset.l !== lang) { e.textContent = ''; const add = (val, txt) => { const o = document.createElement('option'); o.value = val; o.textContent = txt; e.append(o); }; add('', T('teamOpt')['']); add('r', T('teamOpt').r); TEAMS.forEach((t, i) => add(String(i), lang === 'ro' ? t.ro : t.c)); e.dataset.l = lang; }
+    e.value = v;
+  }
   document.querySelectorAll('[data-len]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.len === halves)));
   document.querySelectorAll('[data-com]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.com === comMode)));
   const m = savedGame();
@@ -1131,7 +1273,19 @@ $('start').addEventListener('click', () => startMatch({ halves }));
 $('contG').addEventListener('click', () => { const m = savedGame(); if (m) startMatch({ saved: m, halves: m.halves }); else refreshMenu(); });
 document.querySelectorAll('[data-len]').forEach(b => b.addEventListener('click', () => { halves = +b.dataset.len === 2 ? 2 : 1; store.set('len', halves); refreshMenu(); }));
 document.querySelectorAll('[data-com]').forEach(b => b.addEventListener('click', () => { comMode = b.dataset.com; store.set('com', comMode); if (comMode !== 'voice') hush(); if (comMode === 'off') $('cap').textContent = ''; refreshMenu(); }));
+const okPick = v => v === '' || v === 'r' || (/^\d+$/.test(v) && +v < TEAMS.length) ? v : '';
+$('selMy').addEventListener('change', e => { myPick = okPick(e.target.value); store.set('my', myPick); });
+$('selOp').addEventListener('change', e => { opPick = okPick(e.target.value); store.set('op', opPick); });
+$('selSty').addEventListener('change', e => { const v = e.target.value; styPick = v === 'rand' || STYK.includes(v) ? v : 'bal'; store.set('sty', styPick); refreshMenu(); });
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('lang', lang); applyLang(); }));
+const openStats = () => { $('statsTxt').textContent = T('statsTxt')(STAT); show('statsOv'); };
+['stBtnP', 'stBtnO', 'stBtnM'].forEach(id => $(id).addEventListener('click', openStats));
+$('statsClose').addEventListener('click', () => hide('statsOv'));
+$('statsReset').addEventListener('click', () => { STAT = S0(); EVL = []; sv(); $('statsTxt').textContent = T('statsTxt')(STAT); });
+$('statsCopy').addEventListener('click', () => {
+  const txt = T('statsTxt')(STAT) + '\n\n' + JSON.stringify({ stats: STAT, last: EVL.slice(-120) }), done = () => { $('statsCopy').textContent = T('statsCopied'); setTimeout(() => { $('statsCopy').textContent = T('statsCopy'); }, 1500); };
+  try { navigator.clipboard.writeText(txt).then(done, () => { }); } catch { const a = document.createElement('textarea'); a.value = txt; document.body.append(a); a.select(); try { document.execCommand('copy'); done(); } catch { } a.remove(); }
+});
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.detail > 0) b.blur(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
 addEventListener('keydown', e => {
@@ -1150,7 +1304,7 @@ addEventListener('keydown', e => {
 window.__dailyStart = () => startMatch({ daily: true });
 window.DAILY_ON_CLOSE = () => { if (state === 'over' && G && G.daily) toMenu(); };
 
-if (location.hash === '#test') window.__rugby = { clips: () => Object.keys(CB).map(k => k + ':' + CB[k].duration.toFixed(1)), tap, kick, touchKick, scrumStart, lineoutGo, replay, squares, mates, spots, savedGame, startMatch, toMenu, get P() { return P; }, get ball() { return ball; },
+if (location.hash === '#test') window.__rugby = { setTeams: (a, b) => { myPick = a; opPick = b; }, get kit() { return kit; }, tn, setSty: v => { styPick = v; }, get sty() { return sty; }, stats: () => STAT, evl: () => EVL, clips: () => Object.keys(CB).map(k => k + ':' + CB[k].duration.toFixed(1)), tap, kick, touchKick, scrumStart, lineoutGo, replay, squares, mates, spots, savedGame, startMatch, toMenu, get P() { return P; }, get ball() { return ball; },
   get turn() { return turn; }, get busy() { return busy; }, get lock() { return lock; }, get over() { return over; }, get state() { return state; }, get score() { return score; }, get counts() { return counts; }, get half() { return half; }, get clock() { return clock; } };
 
 drawField();
