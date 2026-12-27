@@ -188,7 +188,7 @@ a.home .t::after{content:'Jocuri'} html[lang="en"] a.home .t::after{content:'Gam
       <button class="alt" id="stBtnM" data-i18n="statsB"></button>
       <p class="help" id="mRec"></p>
       <p class="help" data-i18n="credit"></p>
-      <p class="ver"><a id="credit" href="https://razvanbb.ro" target="_blank" rel="noopener">by RazvanBB.ro</a> · v2026.12.25h</p>
+      <p class="ver"><a id="credit" href="https://razvanbb.ro" target="_blank" rel="noopener">by RazvanBB.ro</a> · v2026.12.27a</p>
     </div>
   </div>
 
@@ -538,7 +538,9 @@ setInterval(() => {
    Each side has 5 players; id 0 and 4 are the wingers (W), 1..3 the centres (C). */
 let R = Math.random;        // the dice: seeded for the match of the day
 let G = null;               // { halves, daily }
-let myPick = store.get('my', ''), opPick = store.get('op', ''), sty = 'bal', styPick = store.get('sty', 'bal'); if (styPick !== 'rand' && !STYK.includes(styPick)) styPick = 'bal';   // the computer's style of play
+// a team picked in the menu: '' random colours, 'r' a random national team, or the index of a team in TEAMS (checked, it may be anything)
+const okPick = v => typeof v === 'string' && (v === '' || v === 'r' || (/^\d+$/.test(v) && +v < TEAMS.length)) ? v : '';
+let myPick = okPick(store.get('my', '')), opPick = okPick(store.get('op', '')), sty = 'bal', styPick = store.get('sty', 'bal'); if (styPick !== 'rand' && !STYK.includes(styPick)) styPick = 'bal';   // the computer's style of play
 let flying = 0, kit = [], celeb = false, mv = null, els = {}, arrow = null, arrowT = 0, flip = false, counts = [1, 0], half = 1, hist = [], poss = -1, lastTry = null, rp = null,
   lastKey = '', slow = false, st0 = {}, sprinted = {}, pre = '', tag = '', used = {}, plan = null, snap = [], aim = false, P = [], ball = null, turn = 0, score = [0, 0], tackles = 0, sel = null,
   note = '', idle = 0, busy = false, over = false, near = [0, 0], lock = null, replayStop = () => {};
@@ -1273,7 +1275,6 @@ $('start').addEventListener('click', () => startMatch({ halves }));
 $('contG').addEventListener('click', () => { const m = savedGame(); if (m) startMatch({ saved: m, halves: m.halves }); else refreshMenu(); });
 document.querySelectorAll('[data-len]').forEach(b => b.addEventListener('click', () => { halves = +b.dataset.len === 2 ? 2 : 1; store.set('len', halves); refreshMenu(); }));
 document.querySelectorAll('[data-com]').forEach(b => b.addEventListener('click', () => { comMode = b.dataset.com; store.set('com', comMode); if (comMode !== 'voice') hush(); if (comMode === 'off') $('cap').textContent = ''; refreshMenu(); }));
-const okPick = v => v === '' || v === 'r' || (/^\d+$/.test(v) && +v < TEAMS.length) ? v : '';
 $('selMy').addEventListener('change', e => { myPick = okPick(e.target.value); store.set('my', myPick); });
 $('selOp').addEventListener('change', e => { opPick = okPick(e.target.value); store.set('op', opPick); });
 $('selSty').addEventListener('change', e => { const v = e.target.value; styPick = v === 'rand' || STYK.includes(v) ? v : 'bal'; store.set('sty', styPick); refreshMenu(); });
