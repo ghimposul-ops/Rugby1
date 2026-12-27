@@ -188,7 +188,7 @@ a.home .t::after{content:'Jocuri'} html[lang="en"] a.home .t::after{content:'Gam
       <button class="alt" id="stBtnM" data-i18n="statsB"></button>
       <p class="help" id="mRec"></p>
       <p class="help" data-i18n="credit"></p>
-      <p class="ver"><a id="credit" href="https://razvanbb.ro" target="_blank" rel="noopener">by RazvanBB.ro</a> · v2026.12.27a</p>
+      <p class="ver"><a id="credit" href="https://razvanbb.ro" target="_blank" rel="noopener">by RazvanBB.ro</a> · v2026.12.27b</p>
     </div>
   </div>
 
@@ -1192,6 +1192,7 @@ function startMatch(opts) {
   audio();
   ['menu', 'over', 'pauseOv'].forEach(hide);
   newMatch(opts); state = 'play'; layout();
+  if (!opts.saved && window.RBBStats) RBBStats('rugby');   // the site counts the matches started (razvanbb.ro/jocuri/statistici); off the site it does nothing
   if (!opts.saved) say(T('welcome')(tn(0), tg(1)), true, 'p');
   if (opts.saved) { busy = false; plan = null; draw(); } else { draw(); saveGame(); }
   if (window.__zh) __zh.show();

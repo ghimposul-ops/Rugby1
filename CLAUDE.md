@@ -34,6 +34,7 @@ Aceleași pentru toate jocurile de pe razvanbb.ro/jocuri. Te rog să le respecț
 - **Blocurile generate:** ce e între `<!-- daily:begin -->` și `<!-- daily:end -->` (meciul zilei) și între `<!-- zh:begin -->` și `<!-- zh:end -->` (ecranul „Cum se joacă” și zonele de atingere) vine din uneltele site-ului. Nu le modifica, cu o singură excepție: textele de ajutor din `window.ZH_CFG` (în blocul `zh`). Dacă schimbi o regulă, actualizează și explicația ei acolo, în ambele limbi, și spune asta în mesajul de commit.
 - **Sunetele:** folosim doar sunetele noastre (`sunete/`, generate de `sunete/rugby-sunete.py`) sau sunete făcute direct în cod (fluierul, placajul, lovitura). **Fără înregistrări luate de pe YouTube sau de pe site-uri**, pentru că nu avem dreptul să le folosim. Un sunet cu licență liberă (de exemplu CC0 de pe Freesound) e acceptat numai cu sursa și licența trecute în `sunete/README.md`.
 - **Fără nume de mărci, de producători sau de hardware** în joc. Nimic legat de Rusia.
+- **Numărarea meciurilor pe site:** linia `if (!opts.saved && window.RBBStats) RBBStats('rugby');` din `startMatch()` trebuie să rămână. Pe site numără meciurile începute; în afara site-ului nu face nimic.
 - **Mihuț rămâne trecut ca autor** în meniu („Joc creat de Mihuț…”).
 
 ## Sunetele publicului
