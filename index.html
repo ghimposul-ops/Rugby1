@@ -188,7 +188,7 @@ a.home .t::after{content:'Jocuri'} html[lang="en"] a.home .t::after{content:'Gam
       <button class="alt" id="stBtnM" data-i18n="statsB"></button>
       <p class="help" id="mRec"></p>
       <p class="help" data-i18n="credit"></p>
-      <p class="ver"><a id="credit" href="https://razvanbb.ro" target="_blank" rel="noopener">by RazvanBB.ro</a> · v2026.12.27b</p>
+      <p class="ver"><a id="credit" href="https://razvanbb.ro" target="_blank" rel="noopener">by RazvanBB.ro</a> · v2027.01.01a</p>
     </div>
   </div>
 
@@ -1481,7 +1481,6 @@ window.DAILY_CFG = { game: 'rugby', higher: true, name: ['Meciul zilei', 'Match 
     const lines = [(ICON[C.game] || '🎮') + ' ' + tx(C.name) + ' · ' + date, tx(['Azi: ', 'Today: ']) + fmt(a[k])];
     if (y !== undefined && done(y) && a[k] !== y && better(a[k], y)) lines.push(tx(['Mai bine decât ieri 📈', 'Better than yesterday 📈']));
     if (n >= 2) lines.push(tx(['🔥 ' + n + ' zile la rând', '🔥 ' + n + ' days in a row']));
-    if (lastBoard && lastBoard.k === k && lastBoard.n > 1) lines.push(tx(['🏁 Locul ' + lastBoard.rank + ' din ' + lastBoard.n, '🏁 Place ' + lastBoard.rank + ' of ' + lastBoard.n]));
     // the link always goes to the site, also when the game is played elsewhere (inside claude.ai)
     const url = /(^|\.)razvanbb\.ro$/.test(location.hostname) ? location.origin + location.pathname : 'https://razvanbb.ro/jocuri/' + C.game + '/';
     lines.push('', tx(['Același nivel pentru toată lumea, azi. Încearcă și tu:', 'The same level for everyone today. Your turn:']) + ' ' + url);
