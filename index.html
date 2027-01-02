@@ -188,7 +188,7 @@ a.home .t::after{content:'Jocuri'} html[lang="en"] a.home .t::after{content:'Gam
       <button class="alt" id="stBtnM" data-i18n="statsB"></button>
       <p class="help" id="mRec"></p>
       <p class="help" data-i18n="credit"></p>
-      <p class="ver"><a id="credit" href="https://razvanbb.ro" target="_blank" rel="noopener">by RazvanBB.ro</a> · v2027.01.01a</p>
+      <p class="ver"><a id="credit" href="https://razvanbb.ro" target="_blank" rel="noopener">by RazvanBB.ro</a> · v2027.01.02b</p>
     </div>
   </div>
 
@@ -1142,13 +1142,16 @@ function drawField() {
 
 /* ---------- saving: the match is kept at the start of each of your turns, and checked before it is used again ---------- */
 function saveGame() {
-  if (!G || G.daily || over || busy || lock || celeb || rp || turn !== 0) return;
-  store.set('match', { v: 3, sty, halves: G.halves, P: P.map(p => [p.t, p.x, p.y, p.id, p.lag ? 1 : 0]), b: P.indexOf(ball), turn, tackles, score, half, flip, counts, poss, used: Object.keys(used),
+  if (!G || over || busy || lock || celeb || rp || turn !== 0) return;
+  // the match of the day is kept apart, for today only ('dmatch'), so it can be carried on later the same day
+  const key = G.daily ? 'dmatch' : 'match';
+  if (G.daily && !(window.__daily && __daily.on)) return;
+  store.set(key, { d: G.daily ? __daily.today : undefined, v: 3, sty, halves: G.halves, P: P.map(p => [p.t, p.x, p.y, p.id, p.lag ? 1 : 0]), b: P.indexOf(ball), turn, tackles, score, half, flip, counts, poss, used: Object.keys(used),
     st0: Object.keys(st0).map(k => [k, st0[k].sp, st0[k].cd]), slow, kit: kit.map(k => [k.a, k.b, PATS.indexOf(k.pat), k.tm >= 0 ? k.tm : -1]), near, idle });
 }
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
-function savedGame() {
-  const m = store.get('match', null);
+function savedGame(key) {
+  const m = store.get(key || 'match', null);
   try {
     if (!m || typeof m !== 'object' || m.v !== 3 || !STYK.includes(m.sty) || !(m.halves === 1 || m.halves === 2) || !Array.isArray(m.P) || m.P.length !== 10) return null;
     const seen = new Set(), ids = new Set();
@@ -1199,7 +1202,7 @@ function startMatch(opts) {
 }
 function scored() { if (G && G.daily && window.__daily) __daily.progress(50 + score[0] - score[1]); }
 function finish() {
-  store.set('match', null);
+  store.set(G && G.daily ? 'dmatch' : 'match', null);
   const d = score[0] - score[1];
   if (G.daily) { if (window.__daily) __daily.finish(50 + d, { delay: 1500 }); state = 'over'; setHud(); return; }
   const r = getRec(); if (d > 0) r.w++; else if (d < 0) r.l++; else r.d++; store.set('rec' + G.halves, r);
@@ -1231,8 +1234,8 @@ function applyLang() {
   hush(); barKey = ''; refreshMenu(); draw();
 }
 function toMenu() {
-  if (G && G.daily && !over && window.__daily && __daily.on) __daily.quit();
   if (state === 'play' || state === 'paused') saveGame();
+  if (G && G.daily && !over && window.__daily && __daily.on) __daily.pause();
   Q = []; replayStop(); hush();
   state = 'menu'; ['pauseOv', 'over'].forEach(hide); refreshMenu(); setHud(); show('menu');
 }
@@ -1304,6 +1307,9 @@ addEventListener('keydown', e => {
 
 /* ---------- the match of the day ---------- */
 window.__dailyStart = () => startMatch({ daily: true });
+const dSaved = () => { const m = savedGame('dmatch'); return m && window.__daily && m.d === __daily.today ? m : null; };
+window.__dailyCan = () => !!dSaved();
+window.__dailyResume = () => { const m = dSaved(); startMatch(m ? { daily: true, saved: m } : { daily: true }); };
 window.DAILY_ON_CLOSE = () => { if (state === 'over' && G && G.daily) toMenu(); };
 
 if (location.hash === '#test') window.__rugby = { setTeams: (a, b) => { myPick = a; opPick = b; }, get kit() { return kit; }, tn, setSty: v => { styPick = v; }, get sty() { return sty; }, stats: () => STAT, evl: () => EVL, clips: () => Object.keys(CB).map(k => k + ':' + CB[k].duration.toFixed(1)), tap, kick, touchKick, scrumStart, lineoutGo, replay, squares, mates, spots, savedGame, startMatch, toMenu, get P() { return P; }, get ball() { return ball; },
@@ -1343,7 +1349,8 @@ layout();
 <script>
 window.DAILY_CFG = { game: 'rugby', higher: true, name: ['Meciul zilei', 'Match of the day'],
   fmt: (v, en) => { const d = v - 50; return d > 0 ? (en ? 'won by ' + d : 'victorie la ' + d + (d >= 20 ? ' de puncte' : ' puncte')) : d < 0 ? (en ? 'lost by ' + -d : 'înfrângere la ' + -d + (-d >= 20 ? ' de puncte' : ' puncte')) : (en ? 'a draw' : 'egal'); },
-  start: () => window.__dailyStart && __dailyStart(), onClose: () => window.DAILY_ON_CLOSE && DAILY_ON_CLOSE() };
+  start: () => window.__dailyStart && __dailyStart(), onClose: () => window.DAILY_ON_CLOSE && DAILY_ON_CLOSE(),
+  resumable: () => window.__dailyCan ? __dailyCan() : false, resume: () => window.__dailyResume ? __dailyResume() : window.__dailyStart && __dailyStart() };
 </script>
 <script>
 /* the level of the day: the same level for everyone on the same date, one try a day, compared with yesterday and the best day.
@@ -1375,10 +1382,13 @@ window.DAILY_CFG = { game: 'rugby', higher: true, name: ['Meciul zilei', 'Match 
   const D = window.__daily = {
     get on() { return on; },
     get seed() { return seed; },
+    get today() { return dayKey(); },
     // a fresh stream for one purpose (the terrain, the waves…): pass a name, so purposes do not disturb each other
     rng(name) { let h = seed; for (const c of String(name || '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return stream(h >>> 0 || 1); },
     start() {
-      if (own(dayKey())) { results(false); return; }
+      const again = own(dayKey()) && (C.higher === false ? !done(all()[dayKey()]) : true) && C.resumable && C.resumable();
+      if (own(dayKey()) && !again) { results(false); return; }
+      if (again) { day = dayKey(); seed = seedOf(day); on = true; last = all()[day]; if (C.higher === false) last = -1; try { (C.resume || C.start)(seed); } catch (e) { on = false; console.error(e); } label(); return; }
       day = dayKey(); seed = seedOf(day); on = true; last = C.higher === false ? -1 : 0;
       put(day, last);          // one try: it counts from the moment it starts
       try { C.start(seed); } catch (e) { on = false; console.error(e); }
@@ -1395,6 +1405,8 @@ window.DAILY_CFG = { game: 'rugby', higher: true, name: ['Meciul zilei', 'Match 
     },
     // left for the menu halfway: the try is spent, what was made so far stays
     quit() { if (!on) return; on = false; if (C.higher !== false && Number.isFinite(last)) put(day, Math.round(last)); label(); },
+    // left for the menu in a game that keeps its place (C.resumable): the day stays open for later
+    pause() { if (!on) return; on = false; if (C.higher !== false && Number.isFinite(last)) put(day, Math.round(last)); label(); },
     results: () => results(false)
   };
   const own = k => Object.prototype.hasOwnProperty.call(all(), k);
@@ -1404,7 +1416,8 @@ window.DAILY_CFG = { game: 'rugby', higher: true, name: ['Meciul zilei', 'Match 
   B.addEventListener('click', e => { e.stopPropagation(); D.start(); });
   function label() {
     const a = all(), k = dayKey(), name = tx(C.name);
-    B.textContent = own(k) ? name + ' · ' + tx(['azi: ', 'today: ']) + fmt(a[k]) : name + ' · ' + tx(['aceeași pentru toți, azi', 'the same for everyone today']);
+    const open = own(k) && (C.higher === false ? !done(a[k]) : true) && C.resumable && C.resumable();
+    B.textContent = open ? name + ' · ' + tx(['continuă de unde ai rămas', 'carry on where you left off']) : own(k) ? name + ' · ' + tx(['azi: ', 'today: ']) + fmt(a[k]) : name + ' · ' + tx(['aceeași pentru toți, azi', 'the same for everyone today']);
   }
   const anchor = document.querySelector(C.after || '#start');
   if (anchor) anchor.insertAdjacentElement('afterend', B);
